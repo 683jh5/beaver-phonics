@@ -1,4 +1,5 @@
 /* 비버 파닉스 화면 */
+const VER = 5;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -40,10 +41,16 @@ function rivals(w, n) {
 let lastAct = 0;
 function logAnswer(ok) {
   const k = store.kid; if (!k) return;
-  const d = (k.D[dayKey()] ||= {}), e = (d[store.s.dev] ||= [0, 0, 0]), now = Date.now();
+  const e = dayRow(k), now = Date.now();
   e[0]++; if (ok) e[1]++; e[2] += lastAct ? Math.min(60, Math.round((now - lastAct) / 1000)) : 8; lastAct = now;
   const days = Object.keys(k.D).sort(); while (days.length > 180) delete k.D[days.shift()];
   store.put();
+}
+/* 한 문제의 결과를 기록하고 도토리를 준다. 퀴즈와 점프맵이 같이 쓴다. */
+function record(ok, w) {
+  const rv = S.mode === 'review', k = store.kid; S.total++; if (ok) S.first++;
+  logAnswer(ok); if (w) { logWord(w.w, ok, rv); if (!ok) S.wrong.add(w.w); if (ok && rv && !S.seen?.has(w.w)) { (S.seen ||= new Set()).add(w.w); dayRow(k)[5]++; } }
+  const n = giveAcorn(k, ok ? 2 : 1); S.ac = (S.ac || 0) + n; store.touch(store.s.cur); return n;
 }
 function logWord(w, ok, review) {
   const k = store.kid; if (!k || !w) return;
@@ -66,15 +73,16 @@ const logEnd = n => `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><c
 const block = (t, cls = '', tag = 'button', extra = '') => `<${tag} class="blk ${VOWEL.has(t.p) ? 'v' : ''} ${t.p === '-' ? 'mute' : ''} ${cls}" ${extra}>${esc(t.g)}</${tag}>`;
 
 /* ---------- 화면 이동 ---------- */
-let S = null, toastTm;
+let S = null, GM = null, toastTm;
 const go = h => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastTm); toastTm = setTimeout(() => t.classList.remove('show'), 2600); }
 function render() {
-  audio.stop(); const h = location.hash.slice(1);
+  audio.stop(); const h = location.hash.slice(1); if (GM) { GM.stop(); GM = null; }
   if (h !== 'play') S = null;
   document.body.dataset.view = h || 'home';
   if (!store.s.ready) return viewStart();
-  if (h === 'play' && S) return viewPlay();
+  if (h === 'play' && S) return S.gates && S.i >= S.q.length ? viewGame() : viewPlay();
+  if (h === 'shop' && store.kid) return viewShop();
   if (h === 'parent') return viewParent();
   if (h === 'sounds' || h === 'check') return viewSounds(h === 'check');
   if (h === 'who' || !store.kid || store.kid.del) return viewWho();
@@ -116,18 +124,19 @@ let tab = 0;
 function viewHome() {
   const k = store.kid, L = nextLesson(k), hard = hardWords(k); if (!tab) tab = L.st;
   const fresh = !k.placed && !Object.keys(k.L).length;
-  app.innerHTML = `<header class="top"><button id="who" class="chip">${esc(k.n)}</button><span class="sync">${syncText()}</span><button id="par" class="chip">부모</button></header>
+  app.innerHTML = `<header class="top"><button id="who" class="chip">${esc(k.n)}</button><span class="sync">${syncText()}</span><button id="shop" class="chip bal" aria-label="도토리 상점">${ACORN}${acorns(k)}</button><button id="par" class="chip">부모</button></header>
   <main><section class="hero"><div class="scene">${SCENE}</div><div class="call">
     ${fresh ? `<h1>어디서 시작할지 찾아볼까요?</h1><p>단어를 듣고 고르면 돼요. 틀려도 괜찮아요.</p><button class="go" id="place">레벨 찾기</button><button class="plain" id="skip">${esc(STAGES[k.st - 1].name)}부터 바로 시작</button>`
-    : `<h1>${k.L[L.id]?.s ? '모두 끝냈어요! 한 번 더?' : '오늘 옮길 통나무'}</h1><p><b class="en">${esc(L.title)}</b> <span>${L.st}단계 ${L.no}번째</span></p><button class="go" id="cont">시작하기</button>`}
+    : `<h1>${k.L[L.id]?.s ? '모두 끝냈어요! 한 번 더?' : '오늘 옮길 통나무'}</h1><p><b class="en">${esc(L.title)}</b> <span>${L.st}단계 ${L.no}번째</span></p><button class="go" id="cont">${store.s.play === 'game' && canGame() ? '점프맵 시작' : '퀴즈 시작'}</button>`}
+    ${canGame() ? `<div class="seg" role="group" aria-label="공부 방식"><button data-m="game" aria-pressed="${store.s.play === 'game'}">점프맵</button><button data-m="quiz" aria-pressed="${store.s.play !== 'game'}">퀴즈</button></div>` : ''}
   </div></section>
-  <section class="tools"><button id="rev" ${hard.length ? '' : 'disabled'}><b>틀린 단어 복습</b><span>${hard.length ? hard.length + '개가 기다려요' : '지금은 없어요'}</span></button><button id="snd"><b>소리표</b><span>소리와 입 모양 보기</span></button></section>
+  <section class="miss"><h2>오늘의 미션</h2>${missionHTML(k)}</section><section class="tools"><button id="rev" ${hard.length ? '' : 'disabled'}><b>틀린 단어 복습</b><span>${hard.length ? hard.length + '개가 기다려요' : '지금은 없어요'}</span></button><button id="snd"><b>소리표</b><span>소리와 입 모양 보기</span></button></section>
   <section class="river"><nav class="tabs" aria-label="단계">${STAGES.map(s => `<button data-s="${s.id}" aria-pressed="${s.id === tab}"><b>${s.id}</b><span>${esc(s.name)}</span></button>`).join('')}</nav>
   <div id="logs"></div></section></main>`;
   drawLogs();
   $('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = +b.dataset.s; app.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawLogs(); };
   const on = $('.tabs [aria-pressed=true]'); $('.tabs').scrollLeft = on.offsetLeft - 60;
-  $('#who').onclick = () => { tab = 0; go('who'); }; $('#par').onclick = () => go('parent'); $('#snd').onclick = () => go('sounds'); $('#rev').onclick = startReview;
+  $('#shop').onclick = () => go('shop'); app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { store.s.play = b.dataset.m; store.put(); viewHome(); }); $('#who').onclick = () => { tab = 0; go('who'); }; $('#par').onclick = () => go('parent'); $('#snd').onclick = () => go('sounds'); $('#rev').onclick = startReview;
   if (fresh) { $('#place').onclick = startPlace; $('#skip').onclick = () => { k.placed = 1; store.setKid(store.s.cur, {}); startLesson(L); }; } else $('#cont').onclick = () => startLesson(L);
 }
 function drawLogs() {
@@ -149,14 +158,18 @@ function makeLesson(L) {
   return q;
 }
 const begin = o => { S = { i: 0, first: 0, total: 0, wrong: new Set(), ...o }; lastAct = 0; audio.unlock(); go('play'); };
-const startLesson = L => begin({ mode: 'lesson', L, q: makeLesson(L) });
-const startReview = () => { const ws = hardWords(store.kid).slice(0, 8).map(x => WORDS[x[0]]); begin({ mode: 'review', q: [...ws.map(w => ({ type: 'hear', w })), ...shuffle(ws).map(w => ({ type: 'spell', w, rv: 1 }))] }); };
+const startLesson = L => {
+  audio.prime(); const q = makeLesson(L);
+  if (store.s.play !== 'game' || !canGame()) return begin({ mode: 'lesson', L, q });
+  begin({ mode: 'lesson', L, q: store.kid.L[L.id]?.s ? [] : q.filter(x => x.type === 'learn'), gates: makeGates(L, store.kid.wm) });
+};
+const startReview = () => { audio.prime(); const ws = hardWords(store.kid).slice(0, 8).map(x => WORDS[x[0]]); if (store.s.play === 'game' && canGame()) return begin({ mode: 'review', q: [], gates: reviewGates(ws, store.kid.wm) }); begin({ mode: 'review', q: [...ws.map(w => ({ type: 'hear', w })), ...shuffle(ws).map(w => ({ type: 'spell', w, rv: 1 }))] }); };
 const placeSet = st => shuffle(LESSONS.filter(L => L.st === st)).slice(0, 4).map(L => ({ type: 'hear', w: shuffle(L.words)[0], n: 4, place: st }));
 const startPlace = () => begin({ mode: 'place', st: 1, ok: 0, q: placeSet(1) });
 
 const STEP = { learn: '소리 익히기', hear: '듣고 고르기', read: '읽고 소리 찾기', spell: '듣고 쓰기', sent: '문장 만들기' };
 function viewPlay() {
-  const q = S.q[S.i]; if (!q) return finish();
+  const q = S.q[S.i]; if (!q) return S.gates ? viewGame() : finish();
   S.miss = 0; S.done = false;
   const pct = S.mode === 'place' ? (S.st - 1) / 6 * 100 : S.i / S.q.length * 100;
   app.innerHTML = `<div class="play"><header><button id="quit" class="ic" aria-label="그만하고 나가기">${ICON.x}</button><div class="bar"><i style="width:${pct}%"></i></div><span>${S.mode === 'place' ? '레벨 찾기' : STEP[q.type]}</span></header>
@@ -167,13 +180,56 @@ function viewPlay() {
 }
 /* 한 문제가 끝났을 때. ok는 첫 시도에 맞았는지 */
 function settle(ok, msg, w, review) {
-  if (S.done) return; S.done = true; S.total++; if (ok) S.first++;
-  if (S.mode !== 'place') { logAnswer(ok); if (w) { logWord(w.w, ok, review); if (!ok) S.wrong.add(w.w); } store.touch(store.s.cur); }
+  if (S.done) return; S.done = true; if (S.mode !== 'place') record(ok, w);
   const m = $('#msg'); m.textContent = msg; $('#ft').className = ok ? 'good' : 'soft';
   const n = $('#next'); n.hidden = false; n.focus({ preventScroll: true });
 }
 const PRAISE = ['정확해요!', '잘 들었어요!', '바로 그거예요!', '딱 맞았어요!'];
 const praise = () => PRAISE[Math.random() * PRAISE.length | 0];
+
+/* ---------- 점프맵 ---------- */
+let glOK; const canGame = () => { if (glOK == null) try { const c = document.createElement('canvas'); glOK = !!(c.getContext('webgl2')); } catch (e) { glOK = false; } return glOK; };
+const gHear = w => ({ type: 'hear', w, opts: shuffle([w, ...rivals(w, 2)]) }), gRead = w => ({ ...gHear(w), type: 'read' });
+function gSpell(w, wm) {
+  const items = wm === 'key' ? [...w.w].map(g => ({ g, p: '' })) : w.t.map(t => ({ g: t.g, p: t.p })), have = new Set(items.map(t => t.g));
+  if (wm === 'key') items.forEach(t => { t.p = 'aeiou'.includes(t.g) ? 'a' : ''; });
+  const pool = wm === 'key' ? [...'abcdefghiklmnoprstuwy'].map(g => ({ g, p: 'aeiou'.includes(g) ? 'a' : '' })) : LESSONS.slice(0, Math.max(w.li + 1, 2)).slice(-6).flatMap(L => L.words.flatMap(x => x.t.map(t => ({ g: t.g, p: t.p })))).filter(t => t.p !== '-');
+  const extra = []; for (const t of shuffle(pool)) if (extra.length < (wm === 'key' ? 3 : 2) && !have.has(t.g)) { have.add(t.g); extra.push(t); }
+  return { type: 'spell', w, items, bag: shuffle([...items, ...extra]) };
+}
+function makeGates(L, wm) {
+  const w = shuffle(L.words), x = shuffle(L.sents)[0], ws = x.en.split(' ').map(g => ({ g, p: '-' }));
+  return [gHear(w[0]), gHear(w[1]), gSpell(w[6], wm), gRead(w[3]), gRead(w[4]), gSpell(w[7], wm), gHear(w[2]), gSpell(w[0], wm), gRead(w[5]), { type: 'sent', x, items: ws, bag: shuffle(ws) }];
+}
+const reviewGates = (ws, wm) => ws.slice(0, 6).flatMap((w, i) => i % 2 ? [gRead(w), gSpell(w, wm)] : [gHear(w), gSpell(w, wm)]);
+async function viewGame() {
+  const me = S, k = store.kid, g = S.gates, L = S.L; let got = 0, tm;
+  app.innerHTML = `<div class="game" id="gm"><header><button id="quit" class="ic" aria-label="그만하고 나가기">${ICON.x}</button><div class="bar"><i id="gb" style="width:0"></i></div><span class="chip bal" id="ga">${ACORN}${acorns(k)}</span></header>
+    <section class="gq"><p id="gt" role="status">점프맵을 만드는 중</p><div id="gx"></div></section><p id="gmsg" role="status"></p>
+    <div id="stick" aria-hidden="true"><i></i></div><button id="act" class="go" hidden>이 소리!</button><button id="jump">점프</button></div>`;
+  $('#quit').onclick = () => go('');
+  const msg = t => { const m = $('#gmsg'); if (!m) return; m.textContent = t; m.classList.toggle('show', !!t); clearTimeout(tm); tm = setTimeout(() => m.classList.remove('show'), 2600); };
+  const alive = () => S === me && $('#gm'), text = q => q.type === 'sent' ? q.x.en : q.w.w, speak = q => alive() && audio.say(text(q));
+  const draw = q => {
+    const T = { hear: '들리는 단어 발판으로 점프!', read: '소리 내어 읽고, 맞는 소리 발판을 찾아요', spell: '글자 블록을 순서대로 모아요', sent: '문장 순서대로 단어를 모아요' }; $('#gt').textContent = T[q.type];
+    $('#gx').innerHTML = q.type === 'read' ? `<div class="word">${q.w.t.map((t, i) => block(t, '', 'button', `data-i="${i}" aria-label="${esc(t.g)} 소리"`)).join('')}</div>`
+      : `${earBtn('gs')}${q.items ? `<div class="gslots ${q.type}">${q.type === 'spell' ? `<em>${esc(q.w.ko)}</em>` : ''}${q.items.map((t, i) => `<b class="en ${i < got ? 'full' : ''}">${i < got ? esc(t.g) : ''}</b>`).join('')}</div>` : ''}`;
+    if ($('#gs')) $('#gs').onclick = () => speak(q);
+    $('#gx').querySelectorAll('.word button').forEach(b => b.onclick = () => { const t = q.w.t[b.dataset.i]; t.p === '-' ? msg('이 글자는 소리가 없어요.') : audio.sound(t.p); });
+  };
+  try {
+    const { startGame } = await import('./game.js?v=' + VER); if (!alive()) return;
+    const game = await startGame({ makeCourse, Sim, host: $('#gm'), gates: g, level: (L ? L.st : LESSONS[g[0].w.li].st) - 1, stage: L ? L.st : 6, vowels: [...VOWEL], wear: k.V?.w, ui: { stick: $('#stick'), knob: $('#stick i'), jump: $('#jump'), act: $('#act') }, fx: x => audio.fx(x),
+      onEnter(i) { got = 0; draw(g[i]); if (g[i].type !== 'read') speak(g[i]); },
+      onListen(w) { audio.say(w.w); },
+      onCollect(e) { got = e.n; const q = g[game.sim.solved] || g[e.gate]; audio.fx('get'); const cur = g.find(x => x.cubes?.includes(e.cube)); draw(cur); if (cur.type === 'spell' && cur.w.t.some(t => t.p === e.cube.p) && e.cube.p && e.cube.p !== '-' && k.wm !== 'key' && e.n < cur.items.length) audio.sound(e.cube.p); },
+      onWrong(e) { audio.fx('no'); const q = g[game.sim.solved]; if (e.pad) { msg(q.type === 'hear' ? `그건 ${e.pad.word.w}예요. 다시 들어 봐요.` : '글자를 하나씩 눌러 소리를 이어 봐요.'); if (q.type === 'hear') setTimeout(() => speak(q), 1300); } else msg(e.miss >= 3 ? '커지는 블록을 찾아보세요.' : '다른 블록이에요. 다시 들어 봐요.'); },
+      onSolve(e) { const q = g[e.gate], n = record(e.first, q.w); $('#gb').style.width = (e.gate + 1) / g.length * 100 + '%'; $('#ga').innerHTML = ACORN + acorns(k); audio.say(text(q)); got = q.items ? q.items.length : 0; draw(q); $('#gt').textContent = e.gate + 1 < g.length ? '다음 발판으로 가요' : '보물 상자까지 가요!'; msg(`${e.first ? praise() : '맞았어요!'} ${q.w ? q.w.ko : q.x.ko}${n ? `  도토리 +${n}` : ''}`); },
+      onGoal() { audio.fx('win'); setTimeout(() => { if (alive()) { GM?.stop(); GM = null; finish(); } }, 1700); }
+    });
+    if (!alive()) return game.stop(); GM = game; $('#gt').textContent = '앞으로 뛰어가요!'; $('#gx').innerHTML = '<p class="how">왼쪽 막대로 움직이고, 오른쪽 단추로 점프해요</p>';
+  } catch (e) { if (!alive()) return; glOK = false; toast('이 기기에서는 점프맵이 열리지 않아 퀴즈로 바꿨어요.'); S.mode === 'review' ? startReview() : startLesson(L); render(); }
+}
 
 /* 1. 소리 익히기 */
 function qLearn(q) {
@@ -296,10 +352,12 @@ function qSent(q) {
 /* ---------- 끝 ---------- */
 function finish() {
   const r = S.total ? S.first / S.total : 1, n = r >= .9 ? 3 : r >= .7 ? 2 : 1, k = store.kid, les = S.mode === 'lesson';
-  if (les && !S.saved) { S.saved = 1; const o = k.L[S.L.id] || { s: 0, n: 0 }; k.L[S.L.id] = { s: Math.max(o.s, n), n: o.n + 1, t: Date.now() }; k.placed = 1; tab = S.L.st; store.touch(store.s.cur); }
+  if (les && !S.saved) { S.saved = 1; S.ac = (S.ac || 0) + giveAcorn(k, n * 5); dayRow(k)[4]++; const o = k.L[S.L.id] || { s: 0, n: 0 }; k.L[S.L.id] = { s: Math.max(o.s, n), n: o.n + 1, t: Date.now() }; k.placed = 1; tab = S.L.st; store.touch(store.s.cur); }
+  if (S.mode === 'review' && !S.saved) { S.saved = 1; dayRow(k)[4]++; store.touch(store.s.cur); }
+  const ms = S.ms ||= checkMissions();
   const nx = les ? LESSONS[LESSONS.indexOf(S.L) + 1] : null, bad = [...S.wrong];
   app.innerHTML = `<main class="end"><div class="scene">${SCENE}</div><section class="panel"><h1>${les ? (n === 3 ? '통나무를 단단히 놓았어요!' : '통나무 하나를 옮겼어요!') : '복습을 마쳤어요!'}</h1>${les ? `<div class="bigstar">${starRow(n)}</div>` : ''}
-    <p>한 번에 맞힌 문제 ${S.first}/${S.total}</p>${bad.length ? `<div class="again"><p>다시 볼 단어</p>${bad.map(w => `<button data-w="${esc(w)}">${ICON.ear}<b class="en">${esc(w)}</b><span>${esc(WORDS[w].ko)}</span></button>`).join('')}</div>` : ''}
+    <p>한 번에 맞힌 문제 ${S.first}/${S.total}</p><p class="won">${ACORN}<b>+${(S.ac || 0) + ms.reduce((a, m) => a + m.got, 0)}</b></p>${today(k, 3) >= CAP ? '<p>오늘 모을 수 있는 도토리를 다 모았어요!</p>' : ''}${ms.map(m => `<p class="mdone">미션 완료! ${esc(m.n)}</p>`).join('')}${bad.length ? `<div class="again"><p>다시 볼 단어</p>${bad.map(w => `<button data-w="${esc(w)}">${ICON.ear}<b class="en">${esc(w)}</b><span>${esc(WORDS[w].ko)}</span></button>`).join('')}</div>` : ''}
     ${nx ? `<button class="go" id="nx">다음 통나무 <b class="en">${esc(nx.title)}</b></button>` : ''}${les && n < 3 ? '<button class="plain" id="re">한 번 더 해서 별 모으기</button>' : ''}<button class="plain" id="hm">처음으로</button></section></main>`;
   app.querySelectorAll('.again button').forEach(b => b.onclick = () => audio.say(b.dataset.w));
   if (nx) $('#nx').onclick = () => { S = null; startLesson(nx); }; if ($('#re')) { const L = S.L; $('#re').onclick = () => startLesson(L); } $('#hm').onclick = () => go('');
@@ -342,12 +400,13 @@ function viewParent() {
         <label>시작 단계<select data-f="st">${STAGES.map(x => `<option value="${x.id}" ${x.id === k.st ? 'selected' : ''}>${x.id}. ${esc(x.name)}</option>`).join('')}</select></label>
         <label>듣고 쓰기 방식<select data-f="wm"><option value="tile" ${k.wm === 'tile' ? 'selected' : ''}>글자 조각 놓기 (쉬움)</option><option value="key" ${k.wm === 'key' ? 'selected' : ''}>자판으로 쓰기 (어려움)</option></select></label>
         <button class="plain" data-del>목록에서 빼기</button></details></section>`; }).join('')}</div>
+  ${rewardHTML()}
   <section class="set"><h2>이 기기 설정</h2>
     <form id="cf"><label for="code">가족 코드</label>${store.s.code ? `<p>연결되어 있어요.</p><button class="plain" type="button" id="cut">이 기기 연결 끊기</button>` : `<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false"><p class="err" id="cerr" role="alert"></p><button class="go alt" id="cgo">연결하기</button>`}</form>
     <label>단어 목소리<select id="vc"><option value="device" ${store.s.voice === 'device' ? 'selected' : ''}>기기의 영어 목소리</option><option value="app" ${store.s.voice === 'app' ? 'selected' : ''}>앱에 든 목소리</option></select></label>
     <label>말하는 빠르기<select id="rt">${[[.65, '느리게'], [.8, '보통'], [1, '빠르게']].map(([v, t]) => `<option value="${v}" ${store.s.rate === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <button class="plain" id="hear">목소리 들어 보기</button><button class="plain" id="chkS">낱소리 점검하기</button><button class="plain" id="addk">아이 추가</button></section></main>`;
-  $('#bk').onclick = () => go('who'); $('#rf').onclick = async () => { $('#rf').textContent = '불러오는 중'; await store.syncNow(true); if (!store.s.code) render(); };
+  bindReward(); $('#bk').onclick = () => go('who'); $('#rf').onclick = async () => { $('#rf').textContent = '불러오는 중'; await store.syncNow(true); if (!store.s.code) render(); };
   $('#chkS').onclick = () => go('check'); $('#hear').onclick = () => audio.say('The cat is on my neck.');
   $('#vc').onchange = e => { store.s.voice = e.target.value; audio.ttsBad = false; store.put(); }; $('#rt').onchange = e => { store.s.rate = +e.target.value; store.put(); };
   $('#addk').onclick = () => { if (store.kids().length >= 6) return toast('여섯 명까지 만들 수 있어요.'); store.add(); render(); toast('새 친구를 추가했어요. 설정에서 별명을 바꿔 주세요.'); };

@@ -59,6 +59,15 @@ const audio = {
     if (store.s.off.includes(id) && !alone) { const w = SOUNDS[id][0]; if (w) return this.say(w); return; }
     this.stop(); try { await this.clip('sounds', id, this.turn); } catch (e) { this.fail(); }
   },
+  /* 아이폰과 아이패드는 처음 한 번 누를 때 말하기를 열어 두어야 게임 중에도 소리가 난다 */
+  prime() { this.unlock(); if (!this.primed && this.canTTS()) { this.primed = true; const u = new SpeechSynthesisUtterance('a'); u.volume = 0; u.lang = 'en-US'; speechSynthesis.speak(u); } },
+  fx(k) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime;
+    for (const [f0, f1, at, len] of { jump: [[320, 620, 0, .12]], fall: [[420, 110, 0, .35]], get: [[660, 660, 0, .07], [990, 990, .07, .1]], no: [[210, 150, 0, .2]], win: [[523, 523, 0, .1], [659, 659, .1, .1], [784, 784, .2, .1], [1047, 1047, .3, .25]] }[k]) {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + len);
+      g.gain.setValueAtTime(.09, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + len); o.connect(g).connect(c.destination); o.start(t + at); o.stop(t + at + len);
+    }
+  },
   fail() { toast('소리를 불러오지 못했어요. 인터넷을 확인해 주세요.'); }
 };
 if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }

@@ -1,7 +1,7 @@
 /* 진도 저장: 이 기기(localStorage)에 먼저 저장하고, 가족 코드가 있으면 클라우드와 합친다.
    저장소를 바꾸려면 cloud 객체의 load/save 두 함수만 바꾸면 된다. */
 const KEY = 'beaver-phonics-1';
-const newKid = (n, st, wm) => ({ n, st, wm, m: 1, L: {}, W: {}, D: {} });
+const newKid = (n, st, wm) => ({ n, st, wm, m: 1, L: {}, W: {}, D: {}, A: {}, M: {}, R: {} });
 
 const cloud = {
   async rpc(fn, body) {
@@ -37,10 +37,14 @@ function mergeKid(a, b) {
   for (const day of new Set([...Object.keys(a.D || {}), ...Object.keys(b.D || {})])) {
     o.D[day] = {};
     for (const dev of new Set([...Object.keys(a.D?.[day] || {}), ...Object.keys(b.D?.[day] || {})])) {
-      const x = a.D?.[day]?.[dev] || [0, 0, 0], y = b.D?.[day]?.[dev] || [0, 0, 0];
-      o.D[day][dev] = [0, 1, 2].map(i => Math.max(x[i], y[i]));
+      const x = a.D?.[day]?.[dev] || [], y = b.D?.[day]?.[dev] || [];
+      o.D[day][dev] = [0, 1, 2, 3, 4, 5].map(i => Math.max(x[i] || 0, y[i] || 0));   // 문제, 한 번에 맞힘, 초, 도토리, 끝낸 판, 복습
     }
   }
+  o.A = {}; for (const d of new Set([...Object.keys(a.A || {}), ...Object.keys(b.A || {})])) o.A[d] = Math.max(a.A?.[d] || 0, b.A?.[d] || 0);   // 기기별로 모은 도토리
+  o.M = { ...a.M, ...b.M };                                                                                                             // 깬 미션
+  o.R = { ...a.R }; for (const [id, y] of Object.entries(b.R || {})) if (!o.R[id] || (y.m || 0) > (o.R[id].m || 0)) o.R[id] = y;            // 상점 기록
+  for (const g of ['P', 'V']) { const v = (b[g]?.m || 0) > (a[g]?.m || 0) ? b[g] : a[g]; if (v) o[g] = v; }                              // 부모 설정, 꾸미기
   return o;
 }
 
@@ -48,7 +52,7 @@ const store = {
   s: null, sync: 'off', onchange: () => {},
   open() {
     let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-    this.s = Object.assign({ code: '', dev: Math.random().toString(36).slice(2, 7), cur: '', kids: {}, ver: {}, dirty: {}, off: [], voice: 'device', rate: .8, ready: 0 }, s || {});
+    this.s = Object.assign({ code: '', dev: Math.random().toString(36).slice(2, 7), cur: '', kids: {}, ver: {}, dirty: {}, off: [], voice: 'device', rate: .8, play: 'game', ready: 0 }, s || {});
   },
   put() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); this.localOk = true; } catch (e) { this.localOk = false; } },
   kids() { return Object.entries(this.s.kids).filter(([, k]) => !k.del).sort((a, b) => (a[1].st - b[1].st) || a[0].localeCompare(b[0])); },
