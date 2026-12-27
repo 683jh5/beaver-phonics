@@ -73,8 +73,8 @@ export async function startGame(o) {
     const topC = p.kind === 'hop' ? (p.mv ? 0xffc14d : W.hop) : p.kind === 'pad' ? PAD[p.opt] : p.kind === 'goal' ? 0xffd84d : W.top;
     p.topM = box(g, p.w, .34, p.d, topC, 0, -.17, 0); box(g, p.w * .96, p.h, p.d * .96, p.kind === 'pad' ? 0xf5ead6 : W.side, 0, -.34 - p.h / 2, 0);
     if (p.kind === 'pad') {
-      const read = o.gates[p.gate].type === 'read', t = label(read ? '♪ ' + (p.opt + 1) : p.word.w, { min: 260, bd: '#3a2415' }), k = Math.min(1.5, 3.9 / t.geometry.parameters.width); t.scale.setScalar(k); t.position.set(0, 2.5, -p.d / 2 + .1); g.add(t);
-      box(g, .14, 1.9, .14, 0x6d4526, 0, .95, -p.d / 2 + .05);
+      const read = o.gates[p.gate].type === 'read', t = label(read ? '♪ ' + (p.opt + 1) : p.word.w, { min: 260, bd: '#3a2415' }), k = Math.min(1.5, 3.9 / t.geometry.parameters.width); t.scale.setScalar(k); t.position.set(0, 2.5, -p.d / 2 + .1); g.add(t); p.sign = [t];
+      p.sign.push(box(g, .14, 1.9, .14, 0x6d4526, 0, .95, -p.d / 2 + .05));
     }
     if (p.kind === 'cp' || p.kind === 'arena') { for (const s of [-1, 1]) { box(g, .2, 2, .2, 0x6d4526, s * (p.w / 2 - .5), 1, p.d / 2 - .5); p.flag = p.flag || []; p.flag.push(box(g, .9, .55, .08, 0xffffff, s * (p.w / 2 - .5) - s * .5, 1.7, p.d / 2 - .5)); } }
     if (p.kind === 'goal') { p.chest = new T.Group(); p.chest.position.set(0, 0, -2.4); g.add(p.chest); box(p.chest, 2, 1, 1.3, 0x9a5b2e, 0, .5, 0); p.lid = new T.Group(); p.lid.position.set(0, 1, -.65); box(p.lid, 2.1, .5, 1.4, 0xb56d38, 0, .2, .65); box(p.lid, .4, .5, .12, 0xffd84d, 0, .05, 1.38); p.chest.add(p.lid); }
@@ -125,8 +125,8 @@ export async function startGame(o) {
     const i = { x: kx || inp.x, y: ky || inp.y, jump: !!jumpHeld }; jumpHeld = 0;
     const n = dt > .025 ? 2 : 1; for (let k = 0; k < n; k++) { sim.step(dt / n, i).forEach(handle); i.jump = false; }
     const p = sim.p, sp = Math.hypot(p.vx, p.vz), t = now / 1000;
-    for (const q of course.P) { const v = sim.exists(q) && q.z > p.z - 60 && q.z < p.z + 26; if (v && !q.g.visible) q.pop = q.lock ? 0 : 1; q.g.visible = v; if (v) { q.pop = Math.min(1, (q.pop ?? 1) + dt * 3); const e = 1 - (1 - q.pop) ** 3; q.g.position.set(q.x, q.y - (1 - e) * 5, q.z); } }
-    o.gates.forEach((g, gi) => g.cubes?.forEach(c => { const v = c.on && gi === sim.solved && c.z > p.z - 50; c.m.visible = v; if (v) { c.m.position.set(c.x, c.y + Math.sin(t * 2.4 + c.k) * .12, c.z); const h = hint === gi && c.g === g.items[sim.got]?.g; c.m.scale.setScalar(h ? 1.15 + Math.sin(t * 9) * .12 : 1); } }));
+    for (const q of course.P) { const v = sim.exists(q) && q.z > p.z - 60 && q.z < p.z + 26; if (v && !q.g.visible) q.pop = q.lock ? 0 : 1; q.g.visible = v; if (q.sign && q.gate < sim.solved && p.z < q.z - 1) { q.sign.forEach(x => { x.visible = false; }); q.sign = null; } if (v) { q.pop = Math.min(1, (q.pop ?? 1) + dt * 3); const e = 1 - (1 - q.pop) ** 3; q.g.position.set(q.x, q.y - (1 - e) * 5, q.z); } }
+    o.gates.forEach((g, gi) => g.cubes?.forEach(c => { const v = c.on && gi === sim.solved && c.z > p.z - 50; c.m.visible = v; if (v) { c.m.position.set(c.x, c.y + Math.sin(t * 2.4 + c.k) * .12, c.z); const h = hint === gi && c.g === g.items[sim.got]?.g; c.m.rotation.x = g.type === 'sent' ? -.5 : -.42; c.m.scale.setScalar((h ? 1.15 + Math.sin(t * 9) * .12 : 1) * (cam.aspect < .7 ? 1.25 : 1.1)); } }));
     B.g.position.set(p.x, p.y, p.z); let da = p.face - B.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); B.g.rotation.y += da * Math.min(1, dt * 14);
     const sw = p.on ? Math.sin(t * 13) * Math.min(1, sp / 4) * .9 : .7; B.arm[0].rotation.x = p.on ? sw : -2.4; B.arm[1].rotation.x = p.on ? -sw : -2.4; B.leg[0].rotation.x = -sw; B.leg[1].rotation.x = sw; B.tail.rotation.x = Math.sin(t * 5) * .12 + (p.on ? 0 : .5);
     B.sq = Math.max(0, (B.sq || 0) - dt); const q = B.sq * 1.6; B.g.scale.set(1 + q * .6, 1 - q, 1 + q * .6);
@@ -134,8 +134,8 @@ export async function startGame(o) {
     for (let k = bits.length - 1; k >= 0; k--) { const b = bits[k]; b.t -= dt; b.vy -= 18 * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt; b.m.rotation.x += dt * 8; if (b.t <= 0) { S.remove(b.m); bits.splice(k, 1); } }
     if (chestT) { chestT = Math.min(1, chestT + dt * 1.6); course.P.at(-1).lid.rotation.x = -chestT * 1.9; }
     act.hidden = !(p.on?.kind === 'pad' && p.on.gate === sim.solved && !p.on.sink && o.gates[p.on.gate].type === 'read');
-    const ty = p.on ? p.y : Math.min(p.y, look.y + 1.5), arena = o.gates[sim.solved]?.cubes && sim.gate === sim.solved ? 2.2 : 0;
-    eye.lerp(TV.set(p.x * .75, Math.max(ty, -3) + cam.userData.up + arena, p.z + cam.userData.back + arena), Math.min(1, dt * 5)); look.lerp(TV.set(p.x * .75, Math.max(ty, -3) + 1.2, p.z - 5), Math.min(1, dt * 6));
+    const ty = p.on ? p.y : Math.min(p.y, look.y + 1.5), arena = o.gates[sim.solved]?.cubes && sim.gate === sim.solved ? 1 : 0;
+    eye.lerp(TV.set(p.x * .75, Math.max(ty, -3) + cam.userData.up + arena * 4.6, p.z + cam.userData.back + arena), Math.min(1, dt * 5)); look.lerp(TV.set(p.x * .75, Math.max(ty, -3) + 1.2, p.z - 5 + arena), Math.min(1, dt * 6));
     cam.position.copy(eye); cam.lookAt(look); water.position.set(0, -8, p.z - 40); R.render(S, cam);
   }
   const TV = new T.Vector3(); raf = requestAnimationFrame(frame);
