@@ -1,5 +1,5 @@
 /* 비버 파닉스 화면 */
-const VER = 6;
+const VER = 7;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -224,7 +224,7 @@ async function viewGame() {
       onListen(w) { audio.say(w.w); },
       onCollect(e) { got = e.n; const q = g[game.sim.solved] || g[e.gate]; audio.fx('get'); const cur = g.find(x => x.cubes?.includes(e.cube)); draw(cur); if (cur.type === 'spell' && cur.w.t.some(t => t.p === e.cube.p) && e.cube.p && e.cube.p !== '-' && k.wm !== 'key' && e.n < cur.items.length) audio.sound(e.cube.p); },
       onWrong(e) { audio.fx('no'); const q = g[game.sim.solved]; if (e.pad) { msg(q.type === 'hear' ? `그건 ${e.pad.word.w}예요. 다시 들어 봐요.` : '글자를 하나씩 눌러 소리를 이어 봐요.'); if (q.type === 'hear') setTimeout(() => speak(q), 1300); } else msg(e.miss >= 3 ? '커지는 블록을 찾아보세요.' : '다른 블록이에요. 다시 들어 봐요.'); },
-      onSolve(e) { const q = g[e.gate], n = record(e.first, q.w); $('#gb').style.width = (e.gate + 1) / g.length * 100 + '%'; $('#ga').innerHTML = ACORN + acorns(k); audio.say(text(q)); got = q.items ? q.items.length : 0; draw(q); $('#gt').textContent = e.gate + 1 < g.length ? '다음 발판으로 가요' : '보물 상자까지 가요!'; msg(`${e.first ? praise() : '맞았어요!'} ${q.w ? q.w.ko : q.x.ko}${n ? `  도토리 +${n}` : ''}`); },
+      onSolve(e) { const q = g[e.gate], n = record(e.first, q.w); $('#gb').style.width = (e.gate + 1) / g.length * 100 + '%'; $('#ga').innerHTML = ACORN + acorns(k); audio.say(text(q)); got = q.items ? q.items.length : 0; draw(q); $('#gt').textContent = e.gate + 1 < g.length ? '다음 발판으로 가요' : '보물 상자까지 가요!'; msg(`${e.first ? praise() : '맞았어요!'} ${q.w ? q.w.ko : q.x.ko}${n ? ` (도토리 +${n})` : ''}`); },
       onGoal() { audio.fx('win'); setTimeout(() => { if (alive()) { GM?.stop(); GM = null; finish(); } }, 1700); }
     });
     if (!alive()) return game.stop(); GM = game; $('#gt').textContent = '앞으로 뛰어가요!'; $('#gx').innerHTML = '<p class="how">왼쪽 막대로 움직이고, 오른쪽 단추로 점프해요</p>';
