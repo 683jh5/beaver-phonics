@@ -197,7 +197,7 @@ const earBtn = (id = 'say') => `<button class="ear" id="${id}" aria-label="다�
 /* 2. 듣고 고르기 */
 function qHear(q) {
   const opts = shuffle([q.w, ...rivals(q.w, (q.n || 3) - 1)]);
-  $('#q').innerHTML = `<h1>들리는 단어를 골라요</h1>${earBtn()}<div class="opts">${opts.map(w => `<button class="en" data-w="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div>
+  $('#q').innerHTML = `<h1>들리는 단어를 골라요</h1>${earBtn()}<div class="opts n${opts.length}">${opts.map(w => `<button class="en" data-w="${esc(w.w)}">${esc(w.w)}</button>`).join('')}</div>
     ${q.place ? '<button class="plain" id="dk">잘 모르겠어요</button>' : ''}`;
   $('#say').onclick = () => audio.say(q.w.w); audio.say(q.w.w);
   const end = ok => { app.querySelectorAll('.opts button').forEach(x => { x.disabled = true; if (x.dataset.w === q.w.w) x.classList.add('right'); }); };
