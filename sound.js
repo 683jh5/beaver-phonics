@@ -59,6 +59,6 @@ const audio = {
     if (store.s.off.includes(id) && !alone) { const w = SOUNDS[id][0]; if (w) return this.say(w); return; }
     this.stop(); try { await this.clip('sounds', id, this.turn); } catch (e) { this.fail(); }
   },
-  fail() {}
+  fail() { toast('소리를 불러오지 못했어요. 인터넷을 확인해 주세요.'); }
 };
 if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }

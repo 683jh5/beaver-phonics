@@ -118,7 +118,7 @@ function viewHome() {
   const fresh = !k.placed && !Object.keys(k.L).length;
   app.innerHTML = `<header class="top"><button id="who" class="chip">${esc(k.n)}</button><span class="sync">${syncText()}</span><button id="par" class="chip">부모</button></header>
   <main><section class="hero"><div class="scene">${SCENE}</div><div class="call">
-    ${fresh ? `<h1>어디서 시작할지 찾아볼까요?</h1><p>듣고 고르는 문제로 3분쯤 걸려요. 틀려도 괜찮아요.</p><button class="go" id="place">레벨 찾기</button><button class="plain" id="skip">${esc(STAGES[k.st - 1].name)}부터 바로 시작</button>`
+    ${fresh ? `<h1>어디서 시작할지 찾아볼까요?</h1><p>단어를 듣고 고르면 돼요. 틀려도 괜찮아요.</p><button class="go" id="place">레벨 찾기</button><button class="plain" id="skip">${esc(STAGES[k.st - 1].name)}부터 바로 시작</button>`
     : `<h1>${k.L[L.id]?.s ? '모두 끝냈어요! 한 번 더?' : '오늘 옮길 통나무'}</h1><p><b class="en">${esc(L.title)}</b> <span>${L.st}단계 ${L.no}번째</span></p><button class="go" id="cont">시작하기</button>`}
   </div></section>
   <section class="tools"><button id="rev" ${hard.length ? '' : 'disabled'}><b>틀린 단어 복습</b><span>${hard.length ? hard.length + '개가 기다려요' : '지금은 없어요'}</span></button><button id="snd"><b>소리표</b><span>소리와 입 모양 보기</span></button></section>
@@ -189,7 +189,7 @@ function qLearn(q) {
   const play = async () => { if (last) { for (const p of c.parts) { await audio.sound(p.p); } } else audio.sound(main); };
   $('#big').onclick = play; app.querySelectorAll('.pair button').forEach(b => b.onclick = () => audio.sound(c.parts[b.dataset.i].p));
   app.querySelectorAll('.exs button').forEach(b => b.onclick = () => audio.say(b.dataset.w));
-  $('#next').hidden = false; play();
+  $('#next').hidden = false; $('#next').focus({ preventScroll: true }); play();
 }
 
 const earBtn = (id = 'say') => `<button class="ear" id="${id}" aria-label="다시 듣기">${ICON.ear}<span>다시 듣기</span></button>`;

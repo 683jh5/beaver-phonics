@@ -22,7 +22,7 @@ svg{display:block}button svg{width:26px;height:26px;flex:none}
 .dam rect{fill:var(--bark)}.dam .cut{fill:var(--grain)}.dam .rg{fill:none;stroke:var(--bark);stroke-width:2.5}.dam .lines{stroke:light-dark(#a06a3e,#7c5434);stroke-width:3;stroke-linecap:round}
 .fur,.arm{fill:light-dark(#8f5b34,#9a663c)}.arm{fill:none;stroke:light-dark(#7a4a28,#7f5230);stroke-width:14;stroke-linecap:round}.belly{fill:light-dark(#ecd0a6,#e0c093)}.in{fill:light-dark(#5f3a20,#5f3a20)}.nose,.eye{fill:#2b1a10}.gl{fill:#fff}.tooth{fill:#fffdf6}.tl2{stroke:#cdbb9c;stroke-width:1.500}.tail{fill:light-dark(#5f3a20,#5a3820)}.tl{stroke:light-dark(#8f5b34,#8f5b34);stroke-width:2.500}.scarf{fill:light-dark(#d9361f,#e0523b)}
 /* 처음, 누가, 끝 */
-.start,.who,.end{min-height:100%;display:grid;grid-template-rows:minmax(200px,42vh) 1fr}
+.start,.who,.end{min-height:100dvh;display:grid;grid-template-rows:minmax(200px,42vh) 1fr}
 .start .scene,.who .scene,.end .scene{height:100%;overflow:hidden}
 .panel{background:var(--beige);padding:28px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .panel form{width:min(420px,100%);display:grid;gap:8px;text-align:left}.panel>p{max-width:34em}
@@ -39,7 +39,7 @@ label{font-weight:800}input,select{width:100%;min-height:52px;border-radius:12px
 .tabs b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--grain);color:#3a2415;font-weight:800}.tabs [aria-pressed=true]{background:var(--ink);color:var(--sky);font-weight:800}
 #logs{max-width:1100px;margin:auto;padding:0 16px}#logs p{color:var(--soft);margin-bottom:14px}
 .logs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
-.log{display:flex;align-items:center;gap:12px;background:var(--wood);color:light-dark(#2b1a10,#fff6e8);border-radius:40px;padding:6px 20px 6px 6px;min-height:76px;text-align:left}.log>.en{flex:1;font-size:21px;font-weight:700;line-height:1.2}
+.log{display:flex;align-items:center;gap:12px;background:var(--wood);color:light-dark(#2b1a10,#fff6e8);border-radius:40px;padding:6px 20px 6px 6px;min-height:76px;text-align:left}.log>.en{flex:1;word-spacing:.3em;font-size:21px;font-weight:700;line-height:1.2}
 .ring{width:64px;height:64px!important;width:64px!important}.bark{fill:var(--bark)}.wood{fill:var(--grain)}.grain{fill:none;stroke:light-dark(#b98a5b,#8d6039);stroke-width:2}.grain.on{stroke:var(--red);stroke:light-dark(#d9361f,#a3210e);stroke-width:3.500}
 .stars{display:inline-flex;gap:3px}.stars i{width:16px;height:16px;background:currentColor;opacity:.28;clip-path:polygon(50% 0,62% 35%,98% 35%,69% 57%,80% 92%,50% 71%,20% 92%,31% 57%,2% 35%,38% 35%)}.stars i.on{opacity:1}.bigstar{color:var(--red)}.bigstar .stars i{width:52px;height:52px}
 /* 수업 */
