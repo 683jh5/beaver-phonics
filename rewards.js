@@ -35,6 +35,7 @@ const ACORN = '<svg class="ac" viewBox="0 0 24 24" aria-label="도토리"><path 
 /* ---------- 아이 상점 ---------- */
 const RST = { req: '부모님 확인을 기다려요', done: '받았어요', no: '도토리를 돌려받았어요' };
 function viewShop() {
+  shown = sig();
   const k = store.kid, items = shopOf(k).filter(i => i.on), have = acorns(k), own = k.R || {}, reqs = Object.entries(own).filter(([, r]) => r.st !== 'own').sort((a, b) => b[1].t - a[1].t).slice(0, 8);
   app.innerHTML = `<header class="top"><button class="chip" id="bk">뒤로</button><h1>도토리 상점</h1><span class="chip bal">${ACORN}${have}</span></header><main class="wide">
     <h2>보상</h2>${items.length ? `<div class="goods">${items.map(i => `<button data-b="${esc(i.id)}" ${have < i.p ? 'disabled' : ''}><b>${esc(i.n)}</b><span>${ACORN}${i.p}</span><div class="mbar"><i style="width:${Math.min(100, have / i.p * 100)}%"></i></div></button>`).join('')}</div>` : '<p class="none">부모님이 보상을 정하면 여기에 나와요.</p>'}

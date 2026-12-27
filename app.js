@@ -1,5 +1,5 @@
 /* 비버 파닉스 화면 */
-const VER = 9;
+const VER = 10;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -121,7 +121,9 @@ function viewWho() {
 
 /* ---------- 홈 ---------- */
 let tab = 0;
+let shown = ''; const sig = () => store.s.cur + JSON.stringify(store.kid);
 function viewHome() {
+  shown = sig();
   const k = store.kid, L = nextLesson(k), hard = hardWords(k); if (!tab) tab = L.st;
   const fresh = !k.placed && !Object.keys(k.L).length;
   app.innerHTML = `<header class="top"><button id="who" class="chip">${esc(k.n)}</button><span class="sync">${syncText()}</span><button id="shop" class="chip bal" aria-label="도토리 상점">${ACORN}${acorns(k)}</button><button id="par" class="chip">부모</button></header>
@@ -424,6 +426,7 @@ store.open();
 store.onchange = () => {
   const v = document.body.dataset.view;
   if (v === 'parent') { const d = document.activeElement; if (!(d && /INPUT|SELECT/.test(d.tagName)) && ![...app.querySelectorAll('details')].some(x => x.open)) { const y = scrollY; viewParent(); scrollTo(0, y); } }
+  else if ((v === 'home' || v === 'shop') && store.kid && sig() !== shown && !app.querySelector('[data-sure]')) { const y = scrollY; v === 'home' ? viewHome() : viewShop(); scrollTo(0, y); }   // 다른 기기의 기록이 들어왔을 때
   else { const s = $('.sync'); if (s) s.textContent = syncText(); }
 };
 addEventListener('pointerdown', () => audio.unlock(), { passive: true });
