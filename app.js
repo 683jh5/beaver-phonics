@@ -136,7 +136,7 @@ function drawLogs() {
     return `<button data-l="${L.id}" class="log">${logEnd(n)}<span class="en">${esc(L.title)}</span>${starRow(n)}</button>`; }).join('')}</div>`;
   $('#logs').querySelectorAll('.log').forEach(b => b.onclick = () => startLesson(lessonAt(b.dataset.l)));
 }
-const syncText = () => ({ off: '이 기기에만 저장', ok: '저장됨', net: '연결되면 저장', bad: '가족 코드 확인 필요' }[store.sync]);
+const syncText = () => ({ off: store.s.code ? '연결 중' : '이 기기에만 저장', ok: '저장됨', net: '연결되면 저장', bad: '가족 코드 확인 필요' }[store.sync]);
 
 /* ---------- 수업 만들기 ---------- */
 function makeLesson(L) {
