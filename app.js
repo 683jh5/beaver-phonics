@@ -1,5 +1,5 @@
 /* 비버 파닉스 화면 */
-const VER = 7;
+const VER = 8;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -389,6 +389,7 @@ function viewParent() {
   const kids = store.kids();
   app.innerHTML = `<header class="top"><button class="chip" id="bk">아이 화면</button><h1>부모 화면</h1><button class="chip" id="rf">새로고침</button></header><main class="wide parent">
   <p class="syncline" role="status">${store.s.code ? ({ ok: `기록을 ${ago(store.at)}에 맞췄어요.`, net: '저장소에 연결하지 못했어요. 이 기기에 있는 기록을 보여 드려요.', bad: '가족 코드가 맞지 않아요. 아래에서 다시 넣어 주세요.', off: '기록을 불러오는 중이에요.' }[store.sync]) : '이 기기의 기록만 보여요. 아래에서 가족 코드를 넣으면 다른 기기 기록도 보여요.'}</p>
+  ${waiting() ? rewardHTML().replace('set rw', 'set rw first') : ''}
   <div class="cards">${kids.map(([id, k]) => { const s = kidStats(k), mx = Math.max(10, ...s.days.map(d => d.m)), hard = hardWords(k).slice(0, 8), nl = nextLesson(k);
     return `<section class="kid" data-id="${esc(id)}"><h2>${esc(k.n)}</h2><p class="last">마지막 공부 <b>${ago(s.last)}</b></p>
       <div class="nums"><div><b>${s.min}분</b><span>7일 동안</span></div><div><b>${s.rate == null ? '없음' : s.rate + '%'}</b><span>한 번에 맞힘</span></div><div><b>${s.done}/36</b><span>끝낸 통나무</span></div></div>
@@ -400,7 +401,7 @@ function viewParent() {
         <label>시작 단계<select data-f="st">${STAGES.map(x => `<option value="${x.id}" ${x.id === k.st ? 'selected' : ''}>${x.id}. ${esc(x.name)}</option>`).join('')}</select></label>
         <label>듣고 쓰기 방식<select data-f="wm"><option value="tile" ${k.wm === 'tile' ? 'selected' : ''}>글자 조각 놓기 (쉬움)</option><option value="key" ${k.wm === 'key' ? 'selected' : ''}>자판으로 쓰기 (어려움)</option></select></label>
         <button class="plain" data-del>목록에서 빼기</button></details></section>`; }).join('')}</div>
-  ${rewardHTML()}
+  ${waiting() ? '' : rewardHTML()}
   <section class="set"><h2>이 기기 설정</h2>
     <form id="cf"><label for="code">가족 코드</label>${store.s.code ? `<p>연결되어 있어요.</p><button class="plain" type="button" id="cut">이 기기 연결 끊기</button>` : `<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false"><p class="err" id="cerr" role="alert"></p><button class="go alt" id="cgo">연결하기</button>`}</form>
     <label>단어 목소리<select id="vc"><option value="device" ${store.s.voice === 'device' ? 'selected' : ''}>기기의 영어 목소리</option><option value="app" ${store.s.voice === 'app' ? 'selected' : ''}>앱에 든 목소리</option></select></label>

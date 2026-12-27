@@ -52,9 +52,11 @@ const pinHash = async p => [...new Uint8Array(await crypto.subtle.digest('SHA-25
 const setP = (id, patch) => { const k = store.s.kids[id]; k.P = { shop: shopOf(k), ...k.P, ...patch, m: Date.now() }; store.touch(id); };
 const kidPin = () => store.kids().map(([, k]) => k.P).filter(p => p?.pin).sort((a, b) => b.m - a.m)[0]?.pin;
 const unlocked = () => { const p = kidPin(); return !!p && store.s.pin === p; };
+/* 기다리는 신청이 있으면 부모 화면 맨 위에 보여 준다 */
+const waiting = () => store.kids().some(([, k]) => Object.values(k.R || {}).some(r => r.st === 'req'));
 function rewardHTML() {
   const pin = kidPin();
-  if (!unlocked()) return `<section class="set rw"><h2>용돈과 소원권</h2><p>${pin ? '보상을 바꾸거나 허락하려면 부모 비밀번호가 필요해요.' : '먼저 부모 비밀번호 네 자리를 정해 주세요. 아이가 스스로 허락하지 못하게 막아 줘요.'}</p><form id="pf"><label for="pin">${pin ? '부모 비밀번호' : '새 비밀번호 네 자리'}</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><p class="err" id="perr" role="alert"></p><button class="go alt">${pin ? '열기' : '정하기'}</button></form></section>`;
+  if (!unlocked()) return `<section class="set rw"><h2>용돈과 소원권</h2><p>${waiting() ? '아이가 보상을 신청했어요. ' : ''}${pin ? '보상을 바꾸거나 허락하려면 부모 비밀번호가 필요해요.' : '먼저 부모 비밀번호 네 자리를 정해 주세요. 아이가 스스로 허락하지 못하게 막아 줘요.'}</p><form id="pf"><label for="pin">${pin ? '부모 비밀번호' : '새 비밀번호 네 자리'}</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><p class="err" id="perr" role="alert"></p><button class="go alt">${pin ? '열기' : '정하기'}</button></form></section>`;
   return `<section class="set rw"><h2>용돈과 소원권</h2>${store.kids().map(([id, k]) => { const rq = Object.entries(k.R || {}).filter(([, r]) => r.st === 'req'); return `<div class="rk" data-id="${esc(id)}"><h3>${esc(k.n)} <span class="bal">${ACORN}${acorns(k)}</span></h3>
     ${rq.map(([rid, r]) => `<div class="ask"><p><b>${esc(r.i)}</b> 신청 (${ACORN}${r.p})</p><button class="go" data-ok="${esc(rid)}">줬어요</button><button class="plain" data-no="${esc(rid)}">돌려보내기</button></div>`).join('') || '<p class="none">기다리는 신청이 없어요.</p>'}
     <details><summary>${esc(k.n)} 보상 정하기</summary>${shopOf(k).map((i, n) => `<div class="it"><label class="ck"><input type="checkbox" data-n="${n}" data-k="on" ${i.on ? 'checked' : ''}> 상점에 보이기</label><label>이름<input data-n="${n}" data-k="n" maxlength="20" value="${esc(i.n)}"></label><label>필요한 도토리<input data-n="${n}" data-k="p" type="number" inputmode="numeric" min="1" max="99999" value="${i.p}"></label></div>`).join('')}<button class="plain" data-add>보상 하나 더 만들기</button></details></div>`; }).join('')}
