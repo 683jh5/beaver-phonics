@@ -8,7 +8,7 @@ const audio = {
     if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
   file(name) {
-    return this.buf[name] ||= fetch('audio/' + name + (name === 'sounds' ? '.wav' : '.mp3')).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    return this.buf[name] ||= fetch('audio/' + name + (name === 'sounds' ? '.wav' : '.mp3') + '?v=' + VER).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
       .then(a => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).catch(e => { delete this.buf[name]; throw e; });
   },
   stop() {
