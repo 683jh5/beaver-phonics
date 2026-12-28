@@ -29,4 +29,4 @@
 
 글자 소리, 짧은 모음, 두 글자 한 소리, 이어지는 자음, 마법의 e, 모음 짝꿍, r과 만난 모음, 묵음과 긴 단어 순서입니다. University of Florida Literacy Institute의 UFLI Foundations와 Keys to Literacy의 순서를 참고했고, 단어와 문장, 그림은 새로 만들었습니다. 단어 발음은 CMU Pronouncing Dictionary와 대조했습니다.
 
-낱소리 파일은 Kokoro-82M 음성 모델(Apache 2.0)로 만들고, 예비 단어 파일은 SVOX Pico로 만들었습니다. 글꼴은 Andika와 Gothic A1입니다.
+낱소리와 단어 파일은 Kokoro-82M 음성 모델(Apache 2.0)로 만들었습니다. 글꼴은 Andika와 Gothic A1입니다.

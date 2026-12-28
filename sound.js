@@ -45,7 +45,7 @@ const audio = {
   },
   canTTS() {
     if (this.ttsBad || store.s.voice !== 'device' || !window.speechSynthesis) return false;
-    return !!this.voice() || !speechSynthesis.getVoices().length;
+    return !!this.voice();   // 영어 목소리가 확인되지 않으면 앱에 든 녹음을 쓴다. 한국어 목소리가 영어를 읽는 일을 막는다
   },
   async say(text) {
     this.stop(); this.unlock(); const turn = this.turn;

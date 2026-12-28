@@ -67,10 +67,12 @@ const store = {
     if (!mine.length) this.add(); else for (const id of mine) if (!this.s.ver[id]) this.s.dirty[id] = 1;
     this.put(); await this.syncNow(); return rows.length;
   },
+  /* 열려 있는 화면이 잡고 있는 기록이 옛것이 되지 않도록, 물건은 그대로 두고 속만 바꾼다 */
+  swap(id, n) { const o = this.s.kids[id]; if (!o) { this.s.kids[id] = n; return; } for (const k in o) if (!(k in n)) delete o[k]; Object.assign(o, n); },
   take(rows) {
     for (const r of rows) {
       const old = this.s.kids[r.id];
-      this.s.kids[r.id] = mergeKid(old, r.data); this.s.ver[r.id] = r.version;
+      this.swap(r.id, mergeKid(old, r.data)); this.s.ver[r.id] = r.version;
     }
   },
   async syncNow(full) {
@@ -85,7 +87,7 @@ const store = {
           let r; try { r = await cloud.save(this.s.code, id, this.s.kids[id], this.s.ver[id]); } catch (e) { this.s.dirty[id] = 1; throw e; }
           this.s.ver[id] = r.version;
           if (r.ok) break;
-          this.s.kids[id] = mergeKid(this.s.kids[id], r.data); this.s.dirty[id] = 1;
+          this.swap(id, mergeKid(this.s.kids[id], r.data)); this.s.dirty[id] = 1;
         }
       }
       this.sync = 'ok'; this.at = Date.now();

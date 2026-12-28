@@ -1,5 +1,5 @@
 /* 비버 파닉스 화면 */
-const VER = 11;
+const VER = 12;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -244,7 +244,7 @@ function qLearn(q) {
     ${last ? `<div class="pair">${c.parts.map((p, i) => block(p, '', 'button', `data-i="${i}"`)).join('')}</div>` : `<p class="tip">${esc(SOUNDS[main][1])}</p>`}</div>
     <div class="exs">${ex.map(w => `<button data-w="${esc(w.w)}">${ICON.ear}<b class="en">${w.t.map(t => `<i class="${(split ? (t.p === main && t.g === c.g[0]) || t.p === '-' : t.g === c.g || (last && c.parts.some(p => p.g === t.g))) ? 'hl' : ''}">${esc(t.g)}</i>`).join('')}</b><span>${esc(w.ko)}</span></button>`).join('')}${keyW ? `<button data-w="${esc(keyW)}">${ICON.ear}<b class="en">${esc(keyW)}</b></button>` : ''}</div>`;
   if (split) $('#big').innerHTML = `${esc(c.g[0])}<i class="gap"></i>e`;
-  const play = async () => { if (last) { for (const p of c.parts) { await audio.sound(p.p); } } else audio.sound(main); };
+  const play = async () => { if (last) { const big = $('#big'); for (const p of c.parts) { if (!big?.isConnected) return; await audio.sound(p.p); } } else audio.sound(main); };
   $('#big').onclick = play; app.querySelectorAll('.pair button').forEach(b => b.onclick = () => audio.sound(c.parts[b.dataset.i].p));
   app.querySelectorAll('.exs button').forEach(b => b.onclick = () => audio.say(b.dataset.w));
   $('#next').hidden = false; $('#next').focus({ preventScroll: true }); play();
@@ -408,7 +408,8 @@ function viewParent() {
     <form id="cf"><label for="code">가족 코드</label>${store.s.code ? `<p>연결되어 있어요.</p><button class="plain" type="button" id="cut">이 기기 연결 끊기</button>` : `<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false"><p class="err" id="cerr" role="alert"></p><button class="go alt" id="cgo">연결하기</button>`}</form>
     <label>단어 목소리<select id="vc"><option value="device" ${store.s.voice === 'device' ? 'selected' : ''}>기기의 영어 목소리</option><option value="app" ${store.s.voice === 'app' ? 'selected' : ''}>앱에 든 목소리</option></select></label>
     <label>말하는 빠르기<select id="rt">${[[.65, '느리게'], [.8, '보통'], [1, '빠르게']].map(([v, t]) => `<option value="${v}" ${store.s.rate === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <button class="plain" id="hear">목소리 들어 보기</button><button class="plain" id="chkS">낱소리 점검하기</button><button class="plain" id="addk">아이 추가</button></section></main>`;
+    <button class="plain" id="hear">목소리 들어 보기</button><button class="plain" id="chkS">낱소리 점검하기</button><button class="plain" id="addk">아이 추가</button>${Object.entries(store.s.kids).filter(([, k]) => k.del).map(([id, k]) => `<button class="plain" data-back="${esc(id)}">${esc(k.n)} 다시 보이기</button>`).join('')}</section></main>`;
+  app.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { store.setKid(b.dataset.back, { del: 0 }); render(); toast('다시 보이게 했어요.'); });
   bindReward(); $('#bk').onclick = () => go('who'); $('#rf').onclick = async () => { $('#rf').textContent = '불러오는 중'; await store.syncNow(true); if (!store.s.code) render(); };
   $('#chkS').onclick = () => go('check'); $('#hear').onclick = () => audio.say('The cat is on my neck.');
   $('#vc').onchange = e => { store.s.voice = e.target.value; audio.ttsBad = false; store.put(); }; $('#rt').onchange = e => { store.s.rate = +e.target.value; store.put(); };
@@ -418,7 +419,7 @@ function viewParent() {
   app.querySelectorAll('.kid').forEach(c => { const id = c.dataset.id;
     c.querySelectorAll('.hard button').forEach(b => b.onclick = () => audio.say(b.dataset.w));
     c.querySelectorAll('[data-f]').forEach(f => f.onchange = () => { const v = f.dataset.f === 'st' ? +f.value : f.value.trim(); if (!v) return; store.setKid(id, { [f.dataset.f]: v }); if (f.dataset.f === 'n') c.querySelector('h2').textContent = v; if (f.dataset.f === 'st') tab = 0; toast('바꿨어요.'); });
-    $('[data-del]', c).onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '한 번 더 누르면 빼요'; return; } store.setKid(id, { del: 1 }); if (store.s.cur === id) store.s.cur = ''; render(); }; });
+    $('[data-del]', c).onclick = e => { if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = '한 번 더 누르면 빼요. 기록은 남아요'; return; } store.setKid(id, { del: 1 }); if (store.s.cur === id) store.s.cur = ''; render(); }; });
 }
 
 /* ---------- 시작 ---------- */
