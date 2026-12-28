@@ -1,5 +1,5 @@
 /* 비버 파닉스 화면 */
-const VER = 12;
+const VER = 13;
 const $ = (q, r = document) => r.querySelector(q), app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -227,7 +227,7 @@ async function viewGame() {
       onCollect(e) { got = e.n; const q = g[game.sim.solved] || g[e.gate]; audio.fx('get'); const cur = g.find(x => x.cubes?.includes(e.cube)); draw(cur); if (cur.type === 'spell' && cur.w.t.some(t => t.p === e.cube.p) && e.cube.p && e.cube.p !== '-' && k.wm !== 'key' && e.n < cur.items.length) audio.sound(e.cube.p); },
       onWrong(e) { audio.fx('no'); const q = g[game.sim.solved]; if (e.pad) { msg(q.type === 'hear' ? `그건 ${e.pad.word.w}예요. 다시 들어 봐요.` : '글자를 하나씩 눌러 소리를 이어 봐요.'); if (q.type === 'hear') setTimeout(() => speak(q), 1300); } else msg(e.miss >= 3 ? '커지는 블록을 찾아보세요.' : '다른 블록이에요. 다시 들어 봐요.'); },
       onSolve(e) { const q = g[e.gate], n = record(e.first, q.w); $('#gb').style.width = (e.gate + 1) / g.length * 100 + '%'; $('#ga').innerHTML = ACORN + acorns(k); audio.say(text(q)); got = q.items ? q.items.length : 0; draw(q); $('#gt').textContent = e.gate + 1 < g.length ? '다음 발판으로 가요' : '보물 상자까지 가요!'; msg(`${e.first ? praise() : '맞았어요!'} ${q.w ? q.w.ko : q.x.ko}${n ? ` (도토리 +${n})` : ''}`); },
-      onGoal() { audio.fx('win'); setTimeout(() => { if (alive()) { GM?.stop(); GM = null; finish(); } }, 1700); }
+      onGoal() { audio.fx('win'); bank(); setTimeout(() => { if (alive()) { GM?.stop(); GM = null; finish(); } }, 1700); }
     });
     if (!alive()) return game.stop(); GM = game; $('#gt').textContent = '앞으로 뛰어가요!'; $('#gx').innerHTML = '<p class="how">왼쪽 막대로 움직이고, 오른쪽 단추로 점프해요</p>';
   } catch (e) { if (!alive()) return; glOK = false; toast('이 기기에서는 점프맵이 열리지 않아 퀴즈로 바꿨어요.'); S.mode === 'review' ? startReview() : startLesson(L); render(); }
@@ -352,11 +352,15 @@ function qSent(q) {
 }
 
 /* ---------- 끝 ---------- */
-function finish() {
+/* 결과 저장. 보물 상자에 닿는 순간 바로 저장해서, 끝 화면이 뜨기 전에 나가도 남는다 */
+function bank() {
   const r = S.total ? S.first / S.total : 1, n = r >= .9 ? 3 : r >= .7 ? 2 : 1, k = store.kid, les = S.mode === 'lesson';
   if (les && !S.saved) { S.saved = 1; S.ac = (S.ac || 0) + giveAcorn(k, n * 5); dayRow(k)[4]++; const o = k.L[S.L.id] || { s: 0, n: 0 }; k.L[S.L.id] = { s: Math.max(o.s, n), n: o.n + 1, t: Date.now() }; k.placed = 1; tab = S.L.st; store.touch(store.s.cur); }
   if (S.mode === 'review' && !S.saved) { S.saved = 1; dayRow(k)[4]++; store.touch(store.s.cur); }
-  const ms = S.ms ||= checkMissions();
+  return { r, n, k, les, ms: S.ms ||= checkMissions() };
+}
+function finish() {
+  const { r, n, k, les, ms } = bank();
   const nx = les ? LESSONS[LESSONS.indexOf(S.L) + 1] : null, bad = [...S.wrong];
   app.innerHTML = `<main class="end"><div class="scene">${SCENE}</div><section class="panel"><h1>${les ? (n === 3 ? '통나무를 단단히 놓았어요!' : '통나무 하나를 옮겼어요!') : '복습을 마쳤어요!'}</h1>${les ? `<div class="bigstar">${starRow(n)}</div>` : ''}
     <p>한 번에 맞힌 문제 ${S.first}/${S.total}</p><p class="won">${ACORN}<b>+${(S.ac || 0) + ms.reduce((a, m) => a + m.got, 0)}</b></p>${today(k, 3) >= CAP ? '<p>오늘 모을 수 있는 도토리를 다 모았어요!</p>' : ''}${ms.map(m => `<p class="mdone">미션 완료! ${esc(m.n)}</p>`).join('')}${bad.length ? `<div class="again"><p>다시 볼 단어</p>${bad.map(w => `<button data-w="${esc(w)}">${ICON.ear}<b class="en">${esc(w)}</b><span>${esc(WORDS[w].ko)}</span></button>`).join('')}</div>` : ''}
